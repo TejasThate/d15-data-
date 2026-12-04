@@ -13,3 +13,9 @@ At the end of each day, add 5 short lines covering:
 - **Broke:** 
 - **Built:** 
 - **Answers / Notes:** 
+
+## Day 2 — Prompt Engineering, Tool Schemas & No-Framework Agent Loop
+- **Learned:** 
+- **Broke:** 
+- **Built:** 
+- **Answers / Notes:** 
