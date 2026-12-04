@@ -68,3 +68,37 @@
 
 5. **The "Reply in JSON" Trap:**  
    If a downstream Python function calls `json.loads()` on an LLM response, why is writing *"Please respond only in valid JSON"* inside your system prompt still unsafe for production—and what API-level feature fixes this?
+
+---
+
+## 6. Solutions & Explanations (Try Answering First!)
+
+### Q1 Solution: Workflow vs. Agent Over-Engineering
+- **Answer:** A support router with fixed categories, one deterministic lookup, and a templated reply has zero unknown steps—making it a **Routing workflow**, not an agent problem.
+- **Explanation:** Putting an autonomous ReAct loop here hurts production in three ways:
+  1. **Latency & Cost:** Instead of 1 quick classification call + code, an agent runs multiple LLM thought/action/observation round-trips.
+  2. **Reliability Drift:** An autonomous agent might invoke the wrong tool, repeat lookups, or ignore your template wording on edge-case tickets.
+  3. **Harder Testing:** Deterministic `if/else` routing is unit-testable; free-form agent loops require trajectory evaluation.
+
+### Q2 Solution: Evaluator-Optimizer Failure Mode
+- **Answer:** Vague or overly strict evaluation causes runaway **latency and token costs** and often **degrades answer quality** as the generator over-edits previously correct parts to chase fuzzy feedback.
+- **Explanation & Safe Fallback:** Always pair Evaluator-Optimizer loops with:
+  1. A **hard cap** (`max_retries = 2` or `3`) and **specific binary/checkable rubric items** (e.g., *"Must cite 2 sources and contain no code syntax errors"* instead of *"Make it better"*).
+  2. **Best-so-far tracking:** Store `(draft, score)` at every iteration so when `max_retries` hits, your code returns the **highest-scoring draft** (or flags it for human review) rather than returning an arbitrary last draft or throwing an error.
+
+### Q3 Solution: Context Window Poisoning in Loops
+- **Answer:** Because LLMs are stateless, that 15,000-token HTML dump stays inside the prompt for Steps 3, 4, and 5—multiplying token cost on every iteration, diluting attention on your original instructions (*lost in the middle*), and risking context-limit crashes or hidden prompt injection.
+- **Explanation & Prevention:** Never pipe raw tool dumps back into the loop. Before appending the observation to message history:
+  1. **Parse & Strip:** Convert HTML to clean text/Markdown (strip `<script>`, `<style>`, navbars, and boilerplate).
+  2. **Bound Size:** Truncate to a safe ceiling (e.g., max 2,000–4,000 characters) or extract only matching snippets/chunks.
+  3. **Summarize Large Outputs:** If full-page context is needed, run a lightweight summarizer step to return structured facts instead of raw markup.
+
+### Q4 Solution: Prompt Chaining vs. Orchestrator-Workers
+- **Answer:** Prompt Chaining fails when **the number or type of subtasks cannot be known until runtime**—for instance, *"Investigate why CI tests are failing across this codebase and patch the root cause."*
+- **Explanation:**
+  - **Prompt Chaining** works for fixed pipelines like `Extract requirements -> Draft SQL -> Check syntax` because every step is known when you write the Python script.
+  - **Orchestrator-Workers** is needed for tasks like multi-file codebase debugging or open-ended competitive research, where Step 1 discovers *which* 3 files or 5 competitors actually exist, and the Orchestrator must dynamically spawn one worker per discovered target before synthesizing the findings.
+
+### Q5 Solution: The "Reply in JSON" Trap
+- **Answer:** Natural-language prompt rules are probabilistic—the model can still prepend `"Here is your JSON:"`, wrap output in `` ```json `` markdown fences, drop required keys, or return wrong types (e.g., `"10"` instead of `10`), crashing `json.loads()` or downstream key access.
+- **Explanation & Fix:** Replace hope-based prompting with **API-level Structured Outputs** (passing a strict JSON Schema / Pydantic model via `response_schema` or `response_format={"type": "json_schema", ...}` with constrained decoding) or **strict Tool/Function Calling schemas**, then validate the parsed payload with **Pydantic** in Python.
