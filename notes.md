@@ -19,3 +19,9 @@ At the end of each day, add 5 short lines covering:
 - **Broke:** 
 - **Built:** 
 - **Answers / Notes:** 
+
+## Day 3 — Agent Reasoning Theory, Papers & 4 Design Patterns
+- **Learned:** 
+- **Broke:** 
+- **Built:** 
+- **Answers / Notes:** 

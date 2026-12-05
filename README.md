@@ -5,6 +5,7 @@ Proof-of-work repository tracking a 15-day hands-on journey from LLM foundations
 ## Progress & Notes
 - [Day 1 Summary Notes & Challenging Questions](./day01/day1_summary_notes.md)
 - [Day 2 Summary, Detailed Notes & Challenging Questions](./day02/day2_summary_and_notes.md)
+- [Day 3 Visual Notes (Graphs, Flow Diagrams & Q&A)](./day03/day3_visual_notes.md)
 - [Daily Engineering Log (`notes.md`)](./notes.md)
 
 ## Repository Rules
